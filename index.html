@@ -314,7 +314,7 @@ footer{margin:18px 2px 0; font-size:11px; color:var(--dim); line-height:1.7}
     var t = today(), end = addDays(s.start, s.preset.days);
     var rem = Math.max(0, s.total - s.used);
     var half = addDays(s.start, Math.ceil(s.preset.days/2));
-    var canRenew = diff(t,half) >= 0 && diff(t,end) >= 0;
+    var canRenew = diff(t,half) >= 0 && diff(t,end) <= 0;
     var bookings = buildSchedule(s,t,end);
     return { end:end, rem:rem, daysLeft:diff(end,t), half:half, canRenew:canRenew,
              extEnd:addDays(end,s.preset.ext), bookings:bookings,
