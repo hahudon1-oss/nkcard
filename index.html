@@ -256,7 +256,8 @@ footer{margin:18px 2px 0; font-size:11px; color:var(--dim); line-height:1.7}
   function get(k,d){ var v = localStorage.getItem(k); return (v===null||v==='') ? d : v; }
   function set(k,v){ localStorage.setItem(k,v); }
   function pd(s){ if(!s) return null; var p=String(s).split('-'); if(p.length<3) return null;
-    return new Date(Number(p[0]), Number(p[1])-1, Number(p[2])); }
+    var y=Number(p[0]); if(isNaN(y)||y<2000||y>2100) return null;
+    return new Date(y, Number(p[1])-1, Number(p[2])); }
   function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   function dot(d){ return d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0'); }
   function md(d){ return String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')+'('+WD[d.getDay()]+')'; }
