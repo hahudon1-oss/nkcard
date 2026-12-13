@@ -428,29 +428,6 @@ footer{margin:18px 2px 0; font-size:11px; color:var(--dim); line-height:1.7}
   });
 
   render();
-  });
-  ['fStart','fUsed','fFrom','fFare','fPrice','fRoute'].forEach(function(id){
-    document.getElementById(id).addEventListener('change', function(){
-      var map={ fStart:K.start, fUsed:K.used, fFare:K.fare, fPrice:K.price, fRoute:K.route, fFrom:K.from };
-      var v=this.value;
-      if (id==='fUsed'||id==='fFare'||id==='fPrice'){ var n=Number(v); if (isNaN(n)||n<0) n=0; v=n+''; }
-      set(map[id], v);
-      if (id==='fFare'){ var f=Number(v)||0; set(K.price, f>0 ? autoPrice(f, state().total)+'' : ''); }
-      render();
-    });
-  });
-
-  // tabs
-  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function(b){
-    b.addEventListener('click', function(){
-      Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function(x){ x.classList.remove('on'); });
-      Array.prototype.forEach.call(document.querySelectorAll('.page'), function(x){ x.classList.remove('on'); });
-      b.classList.add('on'); document.getElementById(b.getAttribute('data-p')).classList.add('on');
-      window.scrollTo({top:0, behavior:'smooth'});
-    });
-  });
-
-  render();
 })();
 </script>
 </body>
