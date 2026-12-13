@@ -46,10 +46,7 @@ body{
 }
 .bar .gear:active{border-color:var(--accent); color:var(--accent)}
 
-main{flex:1; padding:16px 16px calc(86px + var(--safe)); display:block}
-.page{display:none}
-.page.on{display:block; animation:fade .18s ease}
-@keyframes fade{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
+main{flex:1; padding:16px 16px calc(32px + var(--safe)); display:block}
 
 /* ticket */
 .ticket{
@@ -155,6 +152,9 @@ input:focus,select:focus{outline:none; border-color:var(--accent)}
   box-shadow:0 0 0 3px rgba(255,181,69,.18);
 }
 footer{margin:18px 2px 0; font-size:11px; color:var(--dim); line-height:1.7}
+.sec-title{margin:22px 2px 10px; font-size:13px; font-weight:700; color:var(--ink); display:flex; justify-content:space-between; align-items:center}
+.sec-title span{font-size:11px; font-weight:400; color:var(--dim)}
+.o.now small{display:block; font-size:10.5px; font-weight:400; color:var(--dim); margin-top:1px}
 </style>
 </head>
 <body>
@@ -168,8 +168,7 @@ footer{margin:18px 2px 0; font-size:11px; color:var(--dim); line-height:1.7}
   </div>
 
   <main>
-    <!-- 현황 -->
-    <section class="page on" id="pNow">
+    <!-- 현황 + 일정 한 화면 -->
 <section class="setcard">
   <h2>내 카드 설정</h2>
   <div class="grid">
@@ -191,6 +190,7 @@ footer{margin:18px 2px 0; font-size:11px; color:var(--dim); line-height:1.7}
     </div>
     <div><label for="fStart">구매일</label><input id="fStart" type="date"></div>
     <div><label for="fUsed">쓴 횟수</label><input id="fUsed" type="number" min="0" max="60" step="1" inputmode="numeric"></div>
+    <div class="full"><label for="fFrom">탑승 계산 시작일 (선택)</label><input id="fFrom" type="date"><div class="hint">이미 예매해 둔 표가 있으면 그 다음 날을 넣으세요. 비워 두면 오늘부터 계산합니다.</div></div>
     <div><label for="fFare">편도 정상운임(원)</label><input id="fFare" type="number" min="0" step="100" inputmode="numeric"></div>
     <div><label for="fPrice">카드 구매가(원)</label><input id="fPrice" type="number" min="0" step="100" inputmode="numeric"></div>
     <div class="full">
@@ -228,29 +228,20 @@ footer{margin:18px 2px 0; font-size:11px; color:var(--dim); line-height:1.7}
 
       <div class="facts" id="facts"></div>
       <div class="note" id="banner"></div>
-    </section>
-
-    <!-- 일정 -->
-    <section class="page" id="pPlan">
+    <div class="sec-title">남은 회차 일정<span>예매 가능일 · 탑승일</span></div>
       <ul class="uses" id="uses"></ul>
       <div class="legend">설정에서 타는 요일을 정하면 남은 회차를 그 요일에 하나씩 채워 일정을 만듭니다. 예매 가능일은 탑승 두 달 전, 탑승일은 그 표로 타는 날입니다.</div>
-    </section>
-
     <footer>
       기간은 구매일부터 60일·90일입니다. 연장은 남은 기간이 절반 이하일 때 한 번만 되고, 60일권은 30일·90일권은 45일이 늘어납니다. 기간이 끝나면 남은 횟수는 사라지고, 승차일이 이용 종료일을 넘는 표는 예매할 수 없습니다.
     </footer>
   </main>
 
-  <nav class="tabs">
-    <button class="on" data-p="pNow" type="button"><em>🎫</em>현황</button>
-    <button data-p="pPlan" type="button"><em>📅</em>일정</button>
-  </nav>
 </div>
 
 <script>
 (function(){
   var K = { type:'nc:type', start:'nc:start', total:'nc:total', used:'nc:used',
-            fare:'nc:fare', price:'nc:price', days:'nc:days', route:'nc:route' };
+            fare:'nc:fare', price:'nc:price', days:'nc:days', route:'nc:route', from:'nc:from' };
   var PRESETS = {
     '60-10':{ days:60, total:10, ext:30, name:'60일 10회권' },
     '60-15':{ days:60, total:15, ext:30, name:'60일 15회권' },
@@ -300,6 +291,8 @@ footer{margin:18px 2px 0; font-size:11px; color:var(--dim); line-height:1.7}
 
   function buildSchedule(s,t,end){
     var picks = runDays(), rem = Math.max(0, s.total - s.used), out=[], guard=0, cur=new Date(t.getTime());
+    var from = pd(get(K.from,''));
+    if (from && from > cur) cur = from;
     while (out.length < rem && guard < 1500){
       if (picks.indexOf(cur.getDay()) >= 0){
         var open = addMonths(cur,-2);
@@ -382,11 +375,12 @@ footer{margin:18px 2px 0; font-size:11px; color:var(--dim); line-height:1.7}
       c.bookings.forEach(function(b,i){
         var od=diff(b.open,t);
         var cls = !b.inTerm ? 'o shut' : (od<=0 ? 'o now' : (od<=14 ? 'o open' : 'o'));
+        var openTxt = !b.inTerm ? md(b.open) : (od<=0 ? '바로 예매 가능' : md(b.open));
         var li=document.createElement('li');
-        li.innerHTML='<div class="n">'+(s.used+i+1)+'회</div><div class="'+cls+'">'+md(b.open)+'</div>'+
+        li.innerHTML='<div class="n">'+(s.used+i+1)+'회</div><div class="'+cls+'">'+openTxt+'</div>'+
           '<div class="d"><b>'+md(b.ride)+'</b>'+
           (b.inTerm?'':'<span>기간 밖 · 탈 수 없음</span>')+
-          ((b.inTerm && !b.bookable)?'<span>아직 예매 안 열림</span>':'')+'</div>';
+          ((b.inTerm && !b.bookable)?'<span>예매 오픈 전</span>':'')+'</div>';
         ul.appendChild(li);
       });
     }
@@ -400,6 +394,7 @@ footer{margin:18px 2px 0; font-size:11px; color:var(--dim); line-height:1.7}
     document.getElementById('fPrice').value = s.price;
     document.getElementById('fFare').value = s.fare || '';
     document.getElementById('fRoute').value = s.route;
+    document.getElementById('fFrom').value = get(K.from,'');
   }
 
   document.getElementById('plus').addEventListener('click', function(){
@@ -420,9 +415,22 @@ footer{margin:18px 2px 0; font-size:11px; color:var(--dim); line-height:1.7}
     if (fare>0) set(K.price, autoPrice(fare,p.total)+'');
     render();
   });
-  ['fStart','fUsed','fFare','fPrice','fRoute'].forEach(function(id){
+  ['fStart','fUsed','fFrom','fFare','fPrice','fRoute'].forEach(function(id){
     document.getElementById(id).addEventListener('change', function(){
-      var map={ fStart:K.start, fUsed:K.used, fFare:K.fare, fPrice:K.price, fRoute:K.route };
+      var map={ fStart:K.start, fUsed:K.used, fFare:K.fare, fPrice:K.price, fRoute:K.route, fFrom:K.from };
+      var v=this.value;
+      if (id==='fUsed'||id==='fFare'||id==='fPrice'){ var n=Number(v); if (isNaN(n)||n<0) n=0; v=n+''; }
+      set(map[id], v);
+      if (id==='fFare'){ var f=Number(v)||0; set(K.price, f>0 ? autoPrice(f, state().total)+'' : ''); }
+      render();
+    });
+  });
+
+  render();
+  });
+  ['fStart','fUsed','fFrom','fFare','fPrice','fRoute'].forEach(function(id){
+    document.getElementById(id).addEventListener('change', function(){
+      var map={ fStart:K.start, fUsed:K.used, fFare:K.fare, fPrice:K.price, fRoute:K.route, fFrom:K.from };
       var v=this.value;
       if (id==='fUsed'||id==='fFare'||id==='fPrice'){ var n=Number(v); if (isNaN(n)||n<0) n=0; v=n+''; }
       set(map[id], v);
