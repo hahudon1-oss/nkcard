@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-apple-status-bar-style" content="black-translucent">
+<title>N카드 계산기</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚄</text></svg>">
+<style>
+:root{
+  --bg:#0b0f14; --sheet:#121922; --raise:#18222d; --ink:#eef3f8; --dim:#8595a4;
+  --line:#232f3b; --accent:#ffb545; --ok:#4fd39a; --bad:#ff7566; --bar:#0e141b;
+  --safe:env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f3efe6; --sheet:#fffdf8; --raise:#faf6ec; --ink:#16181c; --dim:#79726a;
+    --line:#e3dbc9; --accent:#c2450a; --ok:#0f7350; --bad:#c0392b; --bar:#fffdf8;
+  }
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0; height:100%}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  -webkit-font-smoothing:antialiased; overscroll-behavior-y:none;
+}
+.app{max-width:520px; margin:0 auto; min-height:100%; display:flex; flex-direction:column}
+
+/* app bar */
+.bar{
+  position:sticky; top:0; z-index:20; background:var(--bar);
+  border-bottom:1px solid var(--line);
+  padding:calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+.bar h1{font-size:15px; font-weight:700; margin:0; letter-spacing:-.01em}
+.bar h1 span{color:var(--accent)}
+.bar .route{font-size:11px; color:var(--dim); margin-top:2px;
+  font-family:"Barlow Condensed",Pretendard,sans-serif; letter-spacing:.05em}
+.bar .gear{
+  width:36px; height:36px; flex:0 0 36px; border-radius:50%; border:1px solid var(--line);
+  background:transparent; color:var(--dim); font-size:15px; cursor:pointer;
+}
+.bar .gear:active{border-color:var(--accent); color:var(--accent)}
+
+main{flex:1; padding:16px 16px calc(86px + var(--safe)); display:block}
+.page{display:none}
+.page.on{display:block; animation:fade .18s ease}
+@keyframes fade{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
+
+/* ticket */
+.ticket{
+  position:relative; background:var(--sheet); border:1px solid var(--line); border-radius:16px;
+  padding:16px; overflow:hidden;
+}
+.ticket:before,.ticket:after{
+  content:""; position:absolute; top:56%; width:16px; height:16px; border-radius:50%;
+  background:var(--bg); border:1px solid var(--line); transform:translateY(-50%);
+}
+.ticket:before{left:-9px} .ticket:after{right:-9px}
+.ticket .row1{display:flex; justify-content:space-between; align-items:flex-start; gap:10px}
+.ticket .kind{font-size:13px; font-weight:700}
+.ticket .range{font-size:11.5px; color:var(--dim); margin-top:3px;
+  font-family:"Barlow Condensed",Pretendard,sans-serif; letter-spacing:.05em}
+.ticket .big{text-align:right}
+.ticket .big b{font-family:"JetBrains Mono",Pretendard,monospace; font-size:40px; line-height:.95;
+  display:block; color:var(--accent); font-weight:700}
+.ticket .big i{font-style:normal; font-size:11px; color:var(--dim)}
+.punch{display:grid; grid-template-columns:repeat(auto-fill,minmax(22px,1fr)); gap:5px; margin:14px 0 0}
+.punch i{
+  aspect-ratio:1; border-radius:50%; border:1.5px dashed var(--line);
+  display:flex; align-items:center; justify-content:center; font-style:normal;
+  font-family:"JetBrains Mono",Pretendard,monospace; font-size:9px; color:var(--dim);
+}
+.punch i.out{background:var(--raise); border-style:solid; color:transparent}
+.punch i.live{border:1.5px solid var(--accent); background:var(--accent); color:#0b0f14; font-weight:700}
+
+.stepper{display:flex; align-items:center; gap:8px; margin-top:14px}
+.stepper div{flex:1; font-size:12px; color:var(--dim)}
+.stepper div b{color:var(--ink); font-family:"JetBrains Mono",Pretendard,monospace}
+.stepper button{
+  width:40px; height:36px; font:inherit; font-size:17px; border-radius:10px; cursor:pointer;
+  border:1px solid var(--line); background:var(--raise); color:var(--ink);
+}
+.stepper button:active{border-color:var(--accent); color:var(--accent)}
+
+.facts{margin-top:14px; background:var(--sheet); border:1px solid var(--line); border-radius:14px; padding:2px 14px}
+.fact{display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid var(--line)}
+.fact:last-child{border-bottom:none}
+.fact .k{font-size:12.5px; color:var(--dim); line-height:1.35}
+.fact .v{font-family:"JetBrains Mono",Pretendard,monospace; font-size:14.5px; font-weight:600; white-space:nowrap}
+.fact .v.hi{color:var(--accent)} .fact .v.ok{color:var(--ok)} .fact .v.bad{color:var(--bad)}
+
+.note{margin-top:12px; background:var(--raise); border:1px solid var(--line); border-radius:12px;
+  padding:12px 14px; font-size:13px; line-height:1.6}
+.note b{color:var(--accent)}
+
+/* schedule list */
+ul.uses{list-style:none; margin:0; padding:0; background:var(--sheet); border:1px solid var(--line); border-radius:14px; overflow:hidden}
+ul.uses li{display:grid; grid-template-columns:44px minmax(0,1fr) minmax(0,1.1fr); gap:8px; align-items:center;
+  padding:11px 14px; border-bottom:1px solid var(--line)}
+ul.uses li:last-child{border-bottom:none}
+ul.uses li.head{background:var(--raise); font-size:10.5px; letter-spacing:.08em; color:var(--dim);
+  font-family:"Barlow Condensed",Pretendard,sans-serif; text-transform:uppercase; padding:8px 14px}
+ul.uses .n{font-family:"JetBrains Mono",Pretendard,monospace; font-size:11px; color:var(--dim)}
+ul.uses .o{font-family:"JetBrains Mono",Pretendard,monospace; font-size:12.5px; white-space:nowrap}
+ul.uses .o.now{color:var(--accent); font-weight:700}
+ul.uses .o.open{color:var(--ok)}
+ul.uses .o.shut{color:var(--bad)}
+ul.uses .d{font-size:13.5px; min-width:0}
+ul.uses .d b{font-weight:600; font-family:"JetBrains Mono",Pretendard,monospace}
+ul.uses .d span{display:block; font-size:11px; color:var(--dim); margin-top:1px}
+.legend{margin:10px 2px 0; font-size:11.5px; color:var(--dim); line-height:1.6}
+
+/* tab bar */
+.tabs{
+  position:fixed; left:0; right:0; bottom:0; z-index:30; background:var(--bar);
+  border-top:1px solid var(--line); padding-bottom:var(--safe);
+  display:flex; max-width:520px; margin:0 auto;
+}
+.tabs button{
+  flex:1; background:none; border:none; font:inherit; color:var(--dim); font-size:11px;
+  padding:9px 0 10px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px;
+}
+.tabs button em{font-style:normal; font-size:18px; line-height:1}
+.tabs button.on{color:var(--accent)}
+
+/* settings sheet */
+.sheet-bg{
+  position:fixed; inset:0; z-index:40; background:rgba(0,0,0,.5); opacity:0; pointer-events:none;
+  transition:opacity .2s;
+}
+.sheet-bg.on{opacity:1; pointer-events:auto}
+.sheet{
+  position:fixed; left:0; right:0; bottom:0; z-index:50; max-width:520px; margin:0 auto;
+  background:var(--sheet); border-top-left-radius:20px; border-top-right-radius:20px;
+  border-top:1px solid var(--line); transform:translateY(102%); transition:transform .24s ease;
+  max-height:88vh; overflow-y:auto; padding:8px 16px calc(20px + var(--safe)); 
+}
+.sheet.on{transform:none}
+.sheet .grab{width:38px; height:4px; border-radius:2px; background:var(--line); margin:6px auto 14px}
+.sheet h2{font-size:14px; margin:0 0 14px}
+.grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.grid .full{grid-column:1 / -1}
+label{display:block; font-size:11.5px; color:var(--dim); margin:0 0 5px 1px}
+input,select{width:100%; font:inherit; font-size:15px; color:var(--ink); background:var(--bg);
+  border:1px solid var(--line); border-radius:10px; padding:11px 12px; appearance:none}
+input:focus,select:focus{outline:none; border-color:var(--accent)}
+.hint{font-size:11px; color:var(--dim); margin-top:6px; line-height:1.5}
+.chips{display:flex; gap:6px; flex-wrap:wrap}
+.chips button{font:inherit; font-size:13px; padding:8px 12px; border:1px solid var(--line);
+  border-radius:999px; background:var(--bg); color:var(--dim); cursor:pointer}
+.chips button.on{border-color:var(--accent); color:var(--accent); font-weight:700}
+.done{
+  width:100%; margin-top:18px; font:inherit; font-size:15px; font-weight:700; padding:14px;
+  border:none; border-radius:12px; background:var(--accent); color:#0b0f14; cursor:pointer;
+}
+footer{margin:18px 2px 0; font-size:11px; color:var(--dim); line-height:1.7}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="bar">
+    <div>
+      <h1>N카드 <span>계산기</span></h1>
+      <div class="route" id="barRoute">KORAIL N카드 · 남은 회차</div>
+    </div>
+    <button class="gear" id="openSet" type="button" aria-label="설정">⚙</button>
+  </div>
+
+  <main>
+    <!-- 현황 -->
+    <section class="page on" id="pNow">
+      <div class="ticket">
+        <div class="row1">
+          <div>
+            <div class="kind" id="cName">90일 15회권</div>
+            <div class="range" id="cRange">—</div>
+          </div>
+          <div class="big"><b id="cLeft">15</b><i>남은 횟수</i></div>
+        </div>
+        <div class="punch" id="punch"></div>
+        <div class="stepper">
+          <div>쓴 횟수 <b id="usedLab">0</b> / <b id="totalLab">15</b>회</div>
+          <button id="minus" type="button">−</button>
+          <button id="plus" type="button">+</button>
+        </div>
+      </div>
+
+      <div class="facts" id="facts"></div>
+      <div class="note" id="banner"></div>
+    </section>
+
+    <!-- 일정 -->
+    <section class="page" id="pPlan">
+      <ul class="uses" id="uses"></ul>
+      <div class="legend">설정에서 타는 요일을 정하면 남은 회차를 그 요일에 하나씩 채워 일정을 만듭니다. 예매 가능일은 탑승 두 달 전, 탑승일은 그 표로 타는 날입니다.</div>
+    </section>
+
+    <footer>
+      기간은 구매일부터 60일·90일입니다. 연장은 남은 기간이 절반 이하일 때 한 번만 되고, 60일권은 30일·90일권은 45일이 늘어납니다. 기간이 끝나면 남은 횟수는 사라지고, 승차일이 이용 종료일을 넘는 표는 예매할 수 없습니다.
+    </footer>
+  </main>
+
+  <nav class="tabs">
+    <button class="on" data-p="pNow" type="button"><em>🎫</em>현황</button>
+    <button data-p="pPlan" type="button"><em>📅</em>일정</button>
+  </nav>
+</div>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <h2>내 카드 설정</h2>
+  <div class="grid">
+    <div class="full">
+      <label for="fType">권종</label>
+      <select id="fType">
+        <option value="60-10">60일 10회권</option>
+        <option value="60-15">60일 15회권</option>
+        <option value="60-20">60일 20회권</option>
+        <option value="90-15">90일 15회권</option>
+        <option value="90-20">90일 20회권</option>
+        <option value="90-25">90일 25회권</option>
+        <option value="90-30">90일 30회권</option>
+      </select>
+    </div>
+    <div class="full">
+      <label for="fRoute">구간</label>
+      <input id="fRoute" type="text" placeholder="예: 동탄 → 경주" autocomplete="off">
+    </div>
+    <div><label for="fStart">구매일</label><input id="fStart" type="date"></div>
+    <div><label for="fUsed">쓴 횟수</label><input id="fUsed" type="number" min="0" max="60" step="1" inputmode="numeric"></div>
+    <div><label for="fFare">편도 정상운임(원)</label><input id="fFare" type="number" min="0" step="100" inputmode="numeric"></div>
+    <div><label for="fPrice">카드 구매가(원)</label><input id="fPrice" type="number" min="0" step="100" inputmode="numeric"></div>
+    <div class="full">
+      <label>타는 요일</label>
+      <div class="chips" id="chips">
+        <button type="button" data-d="0">일</button>
+        <button type="button" data-d="1">월</button>
+        <button type="button" data-d="2">화</button>
+        <button type="button" data-d="3">수</button>
+        <button type="button" data-d="4">목</button>
+        <button type="button" data-d="5">금</button>
+        <button type="button" data-d="6">토</button>
+      </div>
+      <div class="hint">기본은 월·금이에요. 구간 운임을 넣으면 카드값과 할인 금액이 자동으로 계산됩니다.</div>
+    </div>
+  </div>
+  <button class="done" id="closeSet" type="button">완료</button>
+</div>
+
+<script>
+(function(){
+  var K = { type:'nc:type', start:'nc:start', total:'nc:total', used:'nc:used',
+            fare:'nc:fare', price:'nc:price', days:'nc:days', route:'nc:route' };
+  var PRESETS = {
+    '60-10':{ days:60, total:10, ext:30, name:'60일 10회권' },
+    '60-15':{ days:60, total:15, ext:30, name:'60일 15회권' },
+    '60-20':{ days:60, total:20, ext:30, name:'60일 20회권' },
+    '90-15':{ days:90, total:15, ext:45, name:'90일 15회권' },
+    '90-20':{ days:90, total:20, ext:45, name:'90일 20회권' },
+    '90-25':{ days:90, total:25, ext:45, name:'90일 25회권' },
+    '90-30':{ days:90, total:30, ext:45, name:'90일 30회권' }
+  };
+  var WD = ['일','월','화','수','목','금','토'];
+
+  function get(k,d){ var v = localStorage.getItem(k); return (v===null||v==='') ? d : v; }
+  function set(k,v){ localStorage.setItem(k,v); }
+  function pd(s){ if(!s) return null; var p=String(s).split('-'); if(p.length<3) return null;
+    return new Date(Number(p[0]), Number(p[1])-1, Number(p[2])); }
+  function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function dot(d){ return d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0'); }
+  function md(d){ return String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')+'('+WD[d.getDay()]+')'; }
+  function withWD(d){ return dot(d)+'('+WD[d.getDay()]+')'; }
+  function today(){ var n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); }
+  function addDays(d,n){ var c=new Date(d.getTime()); c.setDate(c.getDate()+n); return c; }
+  function diff(a,b){ return Math.round((a.getTime()-b.getTime())/86400000); }
+  function addMonths(d,n){ var c=new Date(d.getTime()), day=c.getDate(); c.setDate(1); c.setMonth(c.getMonth()+n);
+    var last=new Date(c.getFullYear(),c.getMonth()+1,0).getDate(); c.setDate(Math.min(day,last)); return c; }
+  function autoPrice(fare,total){ return Math.floor((fare*total*5/100)/50)*50; }
+  function won(n){ return n.toLocaleString('ko-KR'); }
+  function runDays(){
+    var a = String(get(K.days,'1,5')).split(',').map(Number).filter(function(n){ return n>=0 && n<=6; });
+    return a.length ? a : [1,5];
+  }
+
+  function state(){
+    var type = get(K.type,'90-15'), p = PRESETS[type] || PRESETS['90-15'];
+    var fare = Math.max(0, Number(get(K.fare,0)) || 0);
+    var total = Number(get(K.total, p.total)) || p.total;
+    var price = Number(get(K.price,0)) || 0;
+    return {
+      type:type, preset:p,
+      start: pd(get(K.start, ymd(today()))) || today(),
+      total: total,
+      used: Math.min(total, Math.max(0, Number(get(K.used,0)) || 0)),
+      fare: fare,
+      price: price > 0 ? price : autoPrice(fare, total),
+      route: get(K.route,'')
+    };
+  }
+
+  function buildSchedule(s,t,end){
+    var picks = runDays(), rem = Math.max(0, s.total - s.used), out=[], guard=0, cur=new Date(t.getTime());
+    while (out.length < rem && guard < 1500){
+      if (picks.indexOf(cur.getDay()) >= 0){
+        var open = addMonths(cur,-2);
+        out.push({ ride:new Date(cur.getTime()), open:open, inTerm: diff(end,cur) >= 0, bookable: diff(open,t) <= 0 });
+      }
+      cur = addDays(cur,1); guard++;
+    }
+    return out;
+  }
+
+  function compute(s){
+    var t = today(), end = addDays(s.start, s.preset.days);
+    var rem = Math.max(0, s.total - s.used);
+    var half = addDays(s.start, Math.ceil(s.preset.days/2));
+    var canRenew = diff(t,half) >= 0 && diff(t,end) >= 0;
+    var bookings = buildSchedule(s,t,end);
+    return { end:end, rem:rem, daysLeft:diff(end,t), half:half, canRenew:canRenew,
+             extEnd:addDays(end,s.preset.ext), bookings:bookings,
+             last: bookings.length ? bookings[bookings.length-1].ride : null };
+  }
+
+  function render(){
+    var s = state(), c = compute(s), t = today();
+
+    document.getElementById('cName').textContent = s.preset.name;
+    document.getElementById('cRange').textContent = dot(s.start)+' ~ '+dot(c.end)+' · '+s.preset.days+'일';
+    document.getElementById('cLeft').textContent = c.rem;
+    document.getElementById('usedLab').textContent = s.used;
+    document.getElementById('totalLab').textContent = s.total;
+    document.getElementById('barRoute').textContent = s.route ? s.route+' · 남은 '+c.rem+'회' : 'KORAIL N카드 · 남은 회차';
+
+    var punch = document.getElementById('punch');
+    punch.innerHTML='';
+    for (var i=0;i<s.total;i++){
+      var d=document.createElement('i');
+      d.className = i<s.used ? 'out' : 'live';
+      d.textContent = i<s.used ? '' : (i+1);
+      punch.appendChild(d);
+    }
+
+    var rows=[];
+    rows.push(['이용 종료일까지 남은 날',
+      c.daysLeft>0 ? c.daysLeft+'일' : (c.daysLeft===0 ? '오늘 종료' : '종료됨'),
+      c.daysLeft<0 ? 'bad' : (c.daysLeft<=14 ? 'hi' : '')]);
+    rows.push(['이용 종료일', withWD(c.end), '']);
+    rows.push(['남은 횟수', c.rem+'회', c.rem===0 ? 'ok' : '']);
+    var over = c.bookings.filter(function(b){ return !b.inTerm; }).length;
+    if (c.rem>0){
+      var okCount = c.rem-over;
+      rows.push(['이용 종료일 내에 탈 수 있는 횟수', over>0 ? okCount+'회 (넘는 '+over+'회)' : okCount+'회', over>0?'bad':'']);
+    }
+    if (c.last) rows.push(['마지막 회차 탑승일', withWD(c.last), diff(c.last,c.end)>0 ? 'bad':'' ]);
+    rows.push(['N카드 연장 열리는 날', withWD(c.half), c.canRenew?'hi':'']);
+    if (c.rem>0) rows.push(['N카드 연장하면 종료일', withWD(c.extEnd)+' (+'+s.preset.ext+'일)', '']);
+    if (s.price>0) rows.push(['카드 구매가', won(s.price)+'원', '']);
+    if (s.price>0 && s.fare>0){
+      var sn = s.fare*s.used - s.price, sa = s.fare*s.total - s.price;
+      rows.push(['지금까지 할인받은 금액', (sn<0?'-':'')+won(Math.abs(sn))+'원', sn>=0?'ok':'bad']);
+      rows.push([s.total+'회 다 쓰면 할인 금액', (sa<0?'-':'')+won(Math.abs(sa))+'원', sa>=0?'ok':'bad']);
+    }
+    document.getElementById('facts').innerHTML = rows.map(function(r){
+      return '<div class="fact"><div class="k">'+r[0]+'</div><div class="v '+r[2]+'">'+r[1]+'</div></div>';
+    }).join('');
+
+    var msg;
+    if (c.daysLeft<0) msg='기간이 끝났어요. 남은 '+c.rem+'회는 쓸 수 없고 연장도 안 됩니다.';
+    else if (c.rem===0) msg='횟수를 다 썼어요. '+dot(c.half)+'부터 연장이 열립니다.';
+    else if (over>0) msg='지금 요일대로면 <b>'+withWD(c.last)+'</b>까지 가야 '+c.rem+'회를 다 써서 '+over+'회가 이용 종료일('+dot(c.end)+')을 넘어요. '+(c.canRenew?'연장하면 '+dot(c.extEnd)+'까지 늘어납니다.':dot(c.half)+'부터 연장할 수 있습니다.');
+    else if (c.canRenew) msg='지금 연장이 열려 있어요. 연장하면 '+dot(c.extEnd)+'까지 늘어나고, 남은 '+c.rem+'회는 <b>'+(c.last?withWD(c.last):'-')+'</b>에 끝납니다.';
+    else msg='남은 '+c.rem+'회를 지금 요일대로 쓰면 <b>'+(c.last?withWD(c.last):'-')+'</b>에 끝나고, 카드 기간은 '+dot(c.end)+'까지예요. 연장은 '+dot(c.half)+'부터 열립니다.';
+    document.getElementById('banner').innerHTML = msg;
+
+    var ul=document.getElementById('uses'); ul.innerHTML='';
+    if (!c.bookings.length){
+      ul.innerHTML='<li><div class="d" style="color:var(--dim)">남은 회차가 없습니다.</div></li>';
+    } else {
+      var head=document.createElement('li'); head.className='head';
+      head.innerHTML='<div class="n">회차</div><div class="o">예매 가능일</div><div class="d">탑승일</div>';
+      ul.appendChild(head);
+      c.bookings.forEach(function(b,i){
+        var od=diff(b.open,t);
+        var cls = !b.inTerm ? 'o shut' : (od<=0 ? 'o now' : (od<=14 ? 'o open' : 'o'));
+        var li=document.createElement('li');
+        li.innerHTML='<div class="n">'+(s.used+i+1)+'회</div><div class="'+cls+'">'+md(b.open)+'</div>'+
+          '<div class="d"><b>'+md(b.ride)+'</b>'+
+          (b.inTerm?'':'<span>기간 밖 · 탈 수 없음</span>')+
+          ((b.inTerm && !b.bookable)?'<span>아직 예매 안 열림</span>':'')+'</div>';
+        ul.appendChild(li);
+      });
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll('#chips button'), function(b){
+      b.classList.toggle('on', runDays().indexOf(Number(b.getAttribute('data-d')))>=0);
+    });
+    document.getElementById('fType').value = s.type;
+    document.getElementById('fStart').value = ymd(s.start);
+    document.getElementById('fUsed').value = s.used;
+    document.getElementById('fPrice').value = s.price;
+    document.getElementById('fFare').value = s.fare || '';
+    document.getElementById('fRoute').value = s.route;
+  }
+
+  document.getElementById('plus').addEventListener('click', function(){
+    var s=state(); if (s.used<s.total){ set(K.used, s.used+1); render(); }
+  });
+  document.getElementById('minus').addEventListener('click', function(){
+    var s=state(); if (s.used>0){ set(K.used, s.used-1); render(); }
+  });
+  document.getElementById('chips').addEventListener('click', function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    var d=Number(b.getAttribute('data-d')), cur=runDays().slice(), at=cur.indexOf(d);
+    if (at>=0){ if (cur.length>1) cur.splice(at,1); } else cur.push(d);
+    cur.sort(); set(K.days, cur.join(',')); render();
+  });
+  document.getElementById('fType').addEventListener('change', function(){
+    var p=PRESETS[this.value]; set(K.type,this.value); set(K.total,p.total+'');
+    var fare=Number(get(K.fare,0))||0;
+    if (fare>0) set(K.price, autoPrice(fare,p.total)+'');
+    render();
+  });
+  ['fStart','fUsed','fFare','fPrice','fRoute'].forEach(function(id){
+    document.getElementById(id).addEventListener('change', function(){
+      var map={ fStart:K.start, fUsed:K.used, fFare:K.fare, fPrice:K.price, fRoute:K.route };
+      var v=this.value;
+      if (id==='fUsed'||id==='fFare'||id==='fPrice'){ var n=Number(v); if (isNaN(n)||n<0) n=0; v=n+''; }
+      set(map[id], v);
+      if (id==='fFare'){ var f=Number(v)||0; set(K.price, f>0 ? autoPrice(f, state().total)+'' : ''); }
+      render();
+    });
+  });
+
+  // tabs
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function(b){
+    b.addEventListener('click', function(){
+      Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function(x){ x.classList.remove('on'); });
+      Array.prototype.forEach.call(document.querySelectorAll('.page'), function(x){ x.classList.remove('on'); });
+      b.classList.add('on'); document.getElementById(b.getAttribute('data-p')).classList.add('on');
+      window.scrollTo({top:0, behavior:'smooth'});
+    });
+  });
+
+  // sheet
+  var sheet=document.getElementById('sheet'), bg=document.getElementById('sheetBg');
+  function openSheet(){ render(); sheet.classList.add('on'); bg.classList.add('on'); }
+  function closeSheet(){ sheet.classList.remove('on'); bg.classList.remove('on'); }
+  document.getElementById('openSet').addEventListener('click', openSheet);
+  document.getElementById('closeSet').addEventListener('click', closeSheet);
+  bg.addEventListener('click', closeSheet);
+
+  render();
+})();
+</script>
+</body>
+</html>
