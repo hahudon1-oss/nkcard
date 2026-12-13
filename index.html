@@ -291,6 +291,7 @@ footer{margin:18px 2px 0; font-size:11px; color:var(--dim); line-height:1.7}
 
   function buildSchedule(s,t,end){
     var picks = runDays(), rem = Math.max(0, s.total - s.used), out=[], guard=0, cur=new Date(t.getTime());
+    if (s.start > cur) cur = new Date(s.start.getTime());
     var from = pd(get(K.from,''));
     if (from && from > cur) cur = from;
     while (out.length < rem && guard < 1500){
